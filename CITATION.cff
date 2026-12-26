@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use GAIA in academic work, research, or software, please cite this project."
+type: software
+title: "GAIA — Genesis Artificial Intelligence of Analysis"
+authors:
+  - family-names: Tripa
+    given-names: Rodrigo
+version: 0.1.0
+date-released: 2026-12-26
+license: Apache-2.0
+repository-code: "https://github.com/Rodrigo-Tripa/GAIA"
+url: "https://github.com/Rodrigo-Tripa/GAIA"
+abstract: >
+  An independent artificial intelligence and machine learning research
+  project focused on implementing, studying, and evaluating learning
+  algorithms through reproducible computational experiments.

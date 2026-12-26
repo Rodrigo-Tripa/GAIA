@@ -1,0 +1,88 @@
+
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "gaia-core"
+version = "0.1.0"
+description = "GAIA — Genesis Artificial Intelligence of Analysis"
+readme = {text = "GAIA — A modular, command-line-oriented artificial intelligence framework.", content-type = "text/plain"}
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [
+    {name = "Rodrigo Tripa"}
+]
+keywords = [
+    "artificial-intelligence",
+    "ai",
+    "machine-learning",
+    "cybersecurity",
+    "framework",
+    "network-analysis",
+    "anomaly-detection"
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Security"
+]
+
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.9",
+    "mypy>=1.14"
+]
+
+[project.scripts]
+gaia = "gaia.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Rodrigo-Tripa/GAIA"
+Repository = "https://github.com/Rodrigo-Tripa/GAIA"
+Issues = "https://github.com/Rodrigo-Tripa/GAIA/issues"
+
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["gaia*"]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B"
+]
+
+
+[tool.mypy]
+python_version = "3.12"
+strict = true

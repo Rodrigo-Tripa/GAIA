@@ -31,14 +31,10 @@ class ValidationResult:
         ):
             for message in messages:
                 if not isinstance(message, str):
-                    raise TypeError(
-                        f"Every item in '{field_name}' must be a string."
-                    )
+                    raise TypeError(f"Every item in '{field_name}' must be a string.")
 
         if self.valid and self.errors:
-            raise ValueError(
-                "A valid result cannot contain validation errors."
-            )
+            raise ValueError("A valid result cannot contain validation errors.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,3 +71,73 @@ class ModuleResult:
             "metadata",
             MappingProxyType(normalized_metadata),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class ModuleExecutionResult:
+    """Structured result for one module in an execution pipeline."""
+
+    module_id: str
+    success: bool
+    stage: str
+    data: object = None
+    message: str = ""
+    metadata: Mapping[str, object] | None = None
+    error: Exception | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.module_id, str) or not self.module_id.strip():
+            raise TypeError("'module_id' must be a non-empty string.")
+        if type(self.success) is not bool:
+            raise TypeError("'success' must be a boolean.")
+        if not isinstance(self.stage, str) or not self.stage.strip():
+            raise TypeError("'stage' must be a non-empty string.")
+        if not isinstance(self.message, str):
+            raise TypeError("'message' must be a string.")
+        if self.error is not None and not isinstance(self.error, Exception):
+            raise TypeError("'error' must be an exception or None.")
+        if self.metadata is None:
+            normalized_metadata: dict[str, object] = {}
+        elif isinstance(self.metadata, Mapping):
+            normalized_metadata = dict(self.metadata)
+        else:
+            raise TypeError("'metadata' must be a mapping or None.")
+        if not all(isinstance(key, str) for key in normalized_metadata):
+            raise TypeError("Every metadata key must be a string.")
+        object.__setattr__(
+            self,
+            "metadata",
+            MappingProxyType(normalized_metadata),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionOutcome:
+    """Outcome of an explicitly assembled pipeline execution."""
+
+    success: bool
+    execution_id: str
+    results: tuple[ModuleExecutionResult, ...] = ()
+    final_data: object = None
+    error: Exception | None = None
+    cleanup_errors: tuple[Exception, ...] = ()
+
+    def __post_init__(self) -> None:
+        if type(self.success) is not bool:
+            raise TypeError("'success' must be a boolean.")
+        if not isinstance(self.execution_id, str) or not self.execution_id:
+            raise TypeError("'execution_id' must be a non-empty string.")
+        if not isinstance(self.results, tuple):
+            raise TypeError("'results' must be a tuple.")
+        if not all(
+            isinstance(result, ModuleExecutionResult) for result in self.results
+        ):
+            raise TypeError("Every item in 'results' must be a ModuleExecutionResult.")
+        if not isinstance(self.cleanup_errors, tuple):
+            raise TypeError("'cleanup_errors' must be a tuple.")
+        if not all(isinstance(error, Exception) for error in self.cleanup_errors):
+            raise TypeError("Every item in 'cleanup_errors' must be an Exception.")
+        if self.error is not None and not isinstance(self.error, Exception):
+            raise TypeError("'error' must be an exception or None.")
+        if self.success and self.cleanup_errors:
+            raise ValueError("A successful outcome cannot contain cleanup errors.")

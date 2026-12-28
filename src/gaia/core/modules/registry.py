@@ -41,9 +41,7 @@ class ModuleRegistry:
         metadata = module_class.get_metadata()
 
         if not isinstance(metadata, ModuleMetadata):
-            raise TypeError(
-                "'get_metadata()' must return a ModuleMetadata instance."
-            )
+            raise TypeError("'get_metadata()' must return a ModuleMetadata instance.")
 
         if metadata.api_version != self._api_version:
             raise ValueError(
@@ -53,9 +51,7 @@ class ModuleRegistry:
             )
 
         if metadata.id in self._modules:
-            raise ValueError(
-                f"A module with ID '{metadata.id}' is already registered."
-            )
+            raise ValueError(f"A module with ID '{metadata.id}' is already registered.")
 
         self._modules[metadata.id] = module_class
 
@@ -68,9 +64,7 @@ class ModuleRegistry:
         try:
             del self._modules[module_id]
         except KeyError:
-            raise KeyError(
-                f"No module with ID '{module_id}' is registered."
-            ) from None
+            raise KeyError(f"No module with ID '{module_id}' is registered.") from None
 
     def get(self, module_id: str) -> type[BaseModule]:
         """Retrieve a registered module class by its identifier."""
@@ -81,14 +75,20 @@ class ModuleRegistry:
         try:
             return self._modules[module_id]
         except KeyError:
-            raise KeyError(
-                f"No module with ID '{module_id}' is registered."
-            ) from None
+            raise KeyError(f"No module with ID '{module_id}' is registered.") from None
 
     def list_modules(self) -> tuple[type[BaseModule], ...]:
         """Return all registered module classes."""
 
         return tuple(self._modules.values())
+
+    def get_metadata(self, module_id: str) -> ModuleMetadata:
+        """Return metadata for a registered module."""
+        return self.get(module_id).get_metadata()
+
+    def list_ids(self) -> tuple[str, ...]:
+        """Return registered stable module identifiers."""
+        return tuple(self._modules)
 
     def __len__(self) -> int:
         """Return the number of registered modules."""
@@ -97,4 +97,3 @@ class ModuleRegistry:
     def __contains__(self, module_id: object) -> bool:
         """Check whether a module identifier is registered."""
         return module_id in self._modules
-    

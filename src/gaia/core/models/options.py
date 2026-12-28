@@ -1,6 +1,7 @@
 """Configuration option definitions for GAIA modules."""
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Final
 
 
@@ -37,8 +38,8 @@ class ModuleOption:
         self._validate_text_fields()
         self._validate_option_type()
         self._validate_required()
-        self._validate_allowed_values()
         self._validate_numeric_bounds()
+        self._validate_allowed_values()
         self._validate_default()
 
     def _validate_text_fields(self) -> None:
@@ -50,8 +51,7 @@ class ModuleOption:
         ):
             if not isinstance(value, str):
                 raise TypeError(
-                    f"'{field_name}' must be a string, "
-                    f"got {type(value).__name__}."
+                    f"'{field_name}' must be a string, got {type(value).__name__}."
                 )
 
             if not value.strip():
@@ -65,9 +65,7 @@ class ModuleOption:
         supported_types = (str, int, float, bool)
 
         if self.option_type not in supported_types:
-            raise TypeError(
-                "'option_type' must be one of: str, int, float, bool."
-            )
+            raise TypeError("'option_type' must be one of: str, int, float, bool.")
 
     def _validate_required(self) -> None:
         """Ensure required is a boolean."""
@@ -92,34 +90,21 @@ class ModuleOption:
                 raise TypeError(
                     "Every allowed value must match the declared option type."
                 )
-
             self._validate_numeric_value(value)
-
-            if self.minimum is not None:
-                raise ValueError(
-                    "An allowed value is below the minimum constraint."
-                )
-
-            if self.maximum is not None:
-                raise ValueError(
-                    "An allowed value exceeds the maximum constraint."
-                )
 
     def _validate_numeric_value(self, value: object) -> None:
         """Validate numeric constraints without accepting booleans."""
 
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             return
+        if not isfinite(value):
+            raise ValueError("Numeric option values must be finite.")
 
         if self.minimum is not None and value < self.minimum:
-            raise ValueError(
-                "An allowed value is below the minimum constraint."
-            )
+            raise ValueError("An allowed value is below the minimum constraint.")
 
         if self.maximum is not None and value > self.maximum:
-            raise ValueError(
-                "An allowed value exceeds the maximum constraint."
-            )
+            raise ValueError("An allowed value exceeds the maximum constraint.")
 
     def _validate_numeric_bounds(self) -> None:
         """Validate minimum and maximum constraints."""
@@ -133,6 +118,11 @@ class ModuleOption:
         if self.maximum is not None:
             if type(self.maximum) not in numeric_types:
                 raise TypeError("'maximum' must be an integer, float or None.")
+            if not isfinite(self.maximum):
+                raise ValueError("'maximum' must be finite.")
+
+        if self.minimum is not None and not isfinite(self.minimum):
+            raise ValueError("'minimum' must be finite.")
 
         if self.option_type not in (int, float):
             if self.minimum is not None or self.maximum is not None:
@@ -154,16 +144,9 @@ class ModuleOption:
             return
 
         if type(self.default) is not self.option_type:
-            raise TypeError(
-                "The default value must match the declared option type."
-            )
+            raise TypeError("The default value must match the declared option type.")
 
-        if (
-            self.allowed_values is not None
-            and self.default not in self.allowed_values
-        ):
-            raise ValueError(
-                "The default value must belong to 'allowed_values'."
-            )
+        if self.allowed_values is not None and self.default not in self.allowed_values:
+            raise ValueError("The default value must belong to 'allowed_values'.")
 
         self._validate_numeric_value(self.default)

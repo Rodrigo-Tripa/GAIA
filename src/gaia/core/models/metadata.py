@@ -29,8 +29,7 @@ class ModuleMetadata:
         ):
             if not isinstance(value, str):
                 raise TypeError(
-                    f"'{field_name}' must be a string, "
-                    f"got {type(value).__name__}."
+                    f"'{field_name}' must be a string, got {type(value).__name__}."
                 )
 
             if not value.strip():

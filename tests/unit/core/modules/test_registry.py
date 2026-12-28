@@ -136,6 +136,7 @@ def test_register_rejects_abstract_module() -> None:
     with pytest.raises(TypeError, match="Abstract module"):
         registry.register(AbstractModule)
 
+
 def test_register_rejects_duplicate_identifier() -> None:
     registry = ModuleRegistry(api_version="1.0")
 

@@ -1,7 +1,5 @@
 """Unit tests for GAIA module configuration options"""
 
-
-
 from dataclasses import FrozenInstanceError
 
 import pytest
@@ -385,3 +383,25 @@ def test_option_preserves_configuration() -> None:
     assert option.name == "interface"
     assert option.default == "eth0"
     assert option.allowed_values == ("eth0", "wlan0")
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_option_rejects_non_finite_numeric_defaults(value: float) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        ModuleOption(
+            name="threshold",
+            description="Numeric threshold.",
+            option_type=float,
+            default=value,
+        )
+
+
+@pytest.mark.parametrize("bound", [float("nan"), float("inf"), float("-inf")])
+def test_option_rejects_non_finite_numeric_bounds(bound: float) -> None:
+    with pytest.raises(ValueError, match="finite"):
+        ModuleOption(
+            name="threshold",
+            description="Numeric threshold.",
+            option_type=float,
+            minimum=bound,
+        )

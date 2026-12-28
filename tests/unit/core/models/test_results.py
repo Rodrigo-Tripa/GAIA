@@ -41,9 +41,7 @@ def test_validation_result_creation(
 
     assert valid_validation_result.valid is True
     assert valid_validation_result.errors == ()
-    assert valid_validation_result.warnings == (
-        "Module uses a deprecated API.",
-    )
+    assert valid_validation_result.warnings == ("Module uses a deprecated API.",)
 
 
 def test_validation_result_accepts_errors() -> None:
@@ -145,9 +143,7 @@ def test_validation_result_accepts_warnings_when_valid() -> None:
     )
 
     assert result.valid is True
-    assert result.warnings == (
-        "Deprecated configuration detected.",
-    )
+    assert result.warnings == ("Deprecated configuration detected.",)
 
 
 def test_module_result_creation(
@@ -157,9 +153,7 @@ def test_module_result_creation(
 
     assert valid_module_result.success is True
     assert valid_module_result.data == {"detected": 3}
-    assert valid_module_result.message == (
-        "Execution completed successfully."
-    )
+    assert valid_module_result.message == ("Execution completed successfully.")
     assert valid_module_result.metadata == {
         "execution_time": 1.25,
         "module_id": "network.anomaly_detection",
@@ -296,9 +290,11 @@ def test_module_result_metadata_is_defensively_copied() -> None:
 def test_module_result_accepts_mapping_proxy() -> None:
     """An existing read-only mapping should be accepted."""
 
-    metadata = MappingProxyType({
-        "module_id": "network.anomaly_detection",
-    })
+    metadata = MappingProxyType(
+        {
+            "module_id": "network.anomaly_detection",
+        }
+    )
 
     result = ModuleResult(
         success=True,

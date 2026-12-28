@@ -144,7 +144,7 @@ Each option must support the following fields:
 | `description` | `str` | Explanation of the option. |
 | `option_type` | Defined type | Expected value type. |
 | `required` | `bool` | Whether the option is mandatory. |
-| `default` | `object` or `None` | Default value. |
+| `default` | `object` or `MISSING` | Default value; `MISSING` means no default. |
 | `allowed_values` | Collection or `None` | Optional accepted values. |
 | `minimum` | Numeric or `None` | Optional lower bound. |
 | `maximum` | Numeric or `None` | Optional upper bound. |
@@ -254,8 +254,8 @@ The `validate()` operation must return a `ValidationResult` object.
 | Field | Type | Description |
 |---|---|---|
 | `valid` | `bool` | Overall validation status. |
-| `errors` | `list[str]` | Blocking validation errors. |
-| `warnings` | `list[str]` | Non-blocking warnings. |
+| `errors` | `tuple[str, ...]` | Immutable blocking validation errors. |
+| `warnings` | `tuple[str, ...]` | Immutable non-blocking warnings. |
 
 A result containing one or more errors must have `valid` set to `False`.
 
@@ -429,6 +429,80 @@ The following implementation details remain open for subsequent engineering deci
 - Integration interfaces for the central algorithm and specialized modules.
 
 These details must be resolved without weakening the architectural requirements established in this specification.
+
+## 14. Core Implementation Reference
+
+The version 0.1.0 implementation resolves the open details above with the
+following concrete interfaces:
+
+- `ExecutionContext` is created per execution and owns its execution ID,
+  input data, read-only metadata, communication map, and controlled resource
+  namespace. Resource and communication state is never shared across contexts.
+- `BaseModule` remains constructed with an isolated read-only configuration.
+  The engine assigns the execution context only while the instance participates
+  in an execution and clears it after cleanup.
+- `DataContract` is the stable input/output description. Built-in identifiers
+  include `*`, `bytes`, `text`, `json`, `features`, `scores`, and `results`.
+  A module declares `get_input_contract()` and `get_output_contract()`;
+  compatibility requires matching identifiers or a wildcard contract.
+- `Pipeline` contains explicit module instances. A module instance may occur
+  only once in one pipeline and active instances cannot execute concurrently.
+- `ExecutionEngine.execute()` validates generic configuration and module
+  validation, prepares modules sequentially, executes modules sequentially,
+  transfers each successful `ModuleResult.data` to the next module, and returns
+  an `ExecutionOutcome`.
+- Preparation and execution stop on the first failure. Cleanup is attempted
+  for every prepared module in reverse preparation order and is idempotently
+  delegated to the module implementation. Cleanup exceptions are reported
+  separately so they do not replace the original failure.
+- The CLI uses `gaia list`, `gaia inspect MODULE_ID`, and
+  `gaia run MODULE_ID...`. Module options are supplied with
+  `--set MODULE_ID.OPTION=VALUE`; `--input` accepts text or a UTF-8 text file.
+
+Future module developers must implement `BaseModule`, declare unique metadata
+and API-compatible contracts, provide immutable configuration options,
+validate module-specific requirements, and implement cleanup that is safe
+after partial preparation and repeated calls.
+
+### 14.1 Stabilized implementation semantics
+
+- `MISSING` means that no default is declared. The Core applies declared
+  defaults by producing normalized configuration values before module-specific
+  validation. Explicit user values take precedence, and the original mapping
+  passed to a module is never modified. The normalized mapping is stored behind
+  `BaseModule.config` as an isolated read-only mapping.
+- `ValidationResult.errors` and `warnings` are immutable tuples. Every error
+  makes `valid=False`; warnings do not invalidate a result.
+- `ExecutionResources` belongs to an `ExecutionContext`. Modules in one
+  pipeline share that context and therefore its resource namespace, but each
+  module is responsible for the resources it acquires. Resource names are
+  shared identifiers; modules should use descriptive names to avoid collisions.
+- Registered resources are closed in reverse acquisition order. `close()` is
+  preferred; an object without `close()` may provide `__exit__()` as a context
+  manager fallback. A close failure does not stop later closures and is
+  returned as a cleanup error. `remove(name)` transfers ownership away from
+  the manager: a removed resource is not closed by a later execution cleanup.
+  Registering a replacement under an existing name closes the previous resource
+  immediately; an immediate close failure is retained and reported with the
+  execution cleanup errors.
+- Concurrent execution protection belongs to the module instance. Any engine
+  thread uses a non-blocking instance lock and rejects a second active
+  execution with `ConcurrentExecutionError`. Cleanup and lock release occur on
+  validation, preparation, execution, cleanup, and unexpected lifecycle paths.
+- `ExecutionOutcome` is immutable and is constructed only after cleanup. If
+  cleanup fails after success, the outcome is unsuccessful and exposes cleanup
+  failures separately. If execution already failed, the original error remains
+  the primary error and cleanup failures remain in `cleanup_errors`.
+- Data contracts are nominal type identifiers. Wildcard compatibility accepts
+  both sides only as explicitly declared by the contract. The Core performs
+  contract validation before module preparation.
+- Numeric option bounds and values must be finite. `NaN` and positive or
+  negative infinity are rejected for numeric options, bounds, defaults, and
+  allowed values.
+- The CLI reads `--input` as text unless the value identifies an existing
+  file or clearly identifies a file path. Missing file paths, unreadable files,
+  unknown modules, unknown options, out-of-pipeline settings, and duplicate
+  option settings are reported as normal command-line usage errors.
 
 ---
 
